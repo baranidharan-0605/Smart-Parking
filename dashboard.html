@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dashboard - Smart Parking</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="brand">🅿️ Smart Parking</div>
+  <div class="nav-links">
+    <span id="welcomeText" style="margin-right:6px;"></span>
+    <button onclick="showTab('slots')">Available Slots</button>
+    <button onclick="showTab('bookings')">My Bookings</button>
+    <button onclick="showTab('profile')">Profile</button>
+    <button onclick="showTab('notifications')" style="position:relative;">
+      🔔 Notifications
+      <span id="notifBadge" style="display:none;position:absolute;top:-6px;right:-6px;background:var(--danger);color:#fff;border-radius:10px;font-size:10px;padding:1px 6px;">0</span>
+    </button>
+    <button onclick="logout()">Logout</button>
+  </div>
+</nav>
+
+<div class="container">
+
+  <!-- ================= AVAILABLE SLOTS TAB ================= -->
+  <div id="tab-slots">
+    <div class="section-title">
+      <h2>Available Parking Slots</h2>
+      <span style="font-size:12px;color:var(--text-light);">Updates instantly as slots are booked, checked in, or checked out</span>
+    </div>
+    <div id="slotsGrid" class="grid grid-4"></div>
+  </div>
+
+  <!-- ================= MY BOOKINGS TAB ================= -->
+  <div id="tab-bookings" style="display:none;">
+    <div class="section-title"><h2>My Bookings</h2></div>
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>Booking ID</th>
+            <th>Slot</th>
+            <th>Vehicle</th>
+            <th>Date / Time</th>
+            <th>Duration</th>
+            <th>Amount</th>
+            <th>Payment</th>
+            <th>Entry</th>
+            <th>Refund</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="bookingsTableBody"></tbody>
+      </table>
+      <p id="noBookingsMsg" style="display:none;color:var(--text-light);">You have no bookings yet.</p>
+      <p style="font-size:12px;color:var(--text-light);margin-top:10px;">
+        💡 You can pay now or later, but payment must be uploaded and confirmed by the admin
+        <strong>before you arrive</strong> at the parking area — unpaid bookings are not allowed entry.
+      </p>
+    </div>
+  </div>
+
+  <!-- ================= NOTIFICATIONS TAB ================= -->
+  <div id="tab-notifications" style="display:none;">
+    <div class="section-title"><h2>Notifications</h2></div>
+    <div class="card" id="userNotifList"></div>
+  </div>
+
+  <!-- ================= PROFILE TAB ================= -->
+  <div id="tab-profile" style="display:none;">
+    <div class="section-title"><h2>My Profile</h2></div>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3>Account Details</h3>
+        <label>Name</label>
+        <input type="text" id="profileName" />
+        <label>Phone</label>
+        <input type="text" id="profilePhone" />
+        <label>Email</label>
+        <input type="email" id="profileEmail" disabled />
+        <button class="btn" onclick="saveProfile()">Save Changes</button>
+        <div class="success-msg" id="profileSaveMsg"></div>
+      </div>
+
+      <div class="card">
+        <h3>My Vehicles</h3>
+        <div id="vehicleList"></div>
+        <label>Add another vehicle</label>
+        <input type="text" id="newVehicleNumber" placeholder="e.g. TN 37 AB 1234" style="text-transform:uppercase;" />
+        <select id="newVehicleType" style="margin-top:8px;">
+          <option value="Car">Car</option>
+          <option value="Bike">Bike / Two-wheeler</option>
+          <option value="SUV">SUV</option>
+          <option value="EV">Electric Vehicle</option>
+        </select>
+        <button class="btn btn-success" onclick="addVehicle()">+ Add Vehicle</button>
+        <div class="error-msg" id="vehicleError"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= BOOKING MODAL ================= -->
+<div class="modal-overlay" id="bookingModal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('bookingModal')">&times;</button>
+    <h3>Reserve Slot <span id="bookSlotName"></span></h3>
+    <p style="color:var(--text-light);font-size:13px;" id="bookSlotMeta"></p>
+
+    <label>Select Vehicle</label>
+    <select id="bookVehicleSelect"></select>
+
+    <label>Date</label>
+    <input type="date" id="bookDate" />
+
+    <label>Start Time</label>
+    <input type="time" id="bookStartTime" />
+
+    <label>Duration (hours)</label>
+    <select id="bookDuration">
+      <option value="1">1 hour</option>
+      <option value="2">2 hours</option>
+      <option value="3">3 hours</option>
+      <option value="4">4 hours</option>
+      <option value="6">6 hours</option>
+      <option value="12">12 hours</option>
+    </select>
+
+    <div class="amount-display" id="bookAmountPreview">₹0</div>
+
+    <button class="btn btn-block" onclick="submitBooking()">Continue to Payment</button>
+    <div class="error-msg" id="bookingError"></div>
+  </div>
+</div>
+
+<!-- ================= PAYMENT MODAL ================= -->
+<div class="modal-overlay" id="paymentModal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('paymentModal')">&times;</button>
+    <h3>Secure Payment</h3>
+    <p style="color:var(--text-light);font-size:13px;">Booking ID: <span id="payBookingId"></span></p>
+    <p style="font-size:12px;color:var(--primary);text-align:center;background:#eaf1fd;padding:8px;border-radius:6px;">
+      You can pay now or later — but payment must be completed and admin-confirmed <strong>before you arrive</strong> at the parking area.
+    </p>
+    <div class="amount-display" id="payAmount"></div>
+    <p style="text-align:center;font-size:12px;color:var(--text-light);margin-top:-8px;">
+      Enter this exact amount manually in your UPI app when scanning
+    </p>
+
+    <div class="qr-box">
+      <img id="payQrImage" src="gpay-qr.jpeg" alt="Scan to Pay QR Code" />
+      <p style="font-size:12px;color:var(--text-light);margin-top:8px;">
+        Scan with any UPI app (GPay, PhonePe, Paytm)<br/>
+        UPI ID: <strong>baranidharanjayaraman@okaxis</strong>
+      </p>
+    </div>
+
+    <label>Upload Payment Proof (screenshot / receipt, max 30 MB)</label>
+    <input type="file" id="paymentProofInput" accept="image/*,.pdf" />
+    <p style="font-size:11px;color:var(--text-light);margin-top:6px;">
+      After you pay, upload a screenshot or PDF receipt here. The admin will
+      verify it and mark your booking as paid — entry is allowed only after
+      admin confirmation.
+    </p>
+    <p style="font-size:12px;color:var(--danger);text-align:center;">
+      ⚠️ You must complete payment and admin confirmation before entering the parking area.
+    </p>
+
+    <button class="btn btn-success btn-block" onclick="submitPaymentProof()">Submit Payment Proof</button>
+    <button class="btn btn-outline btn-block" onclick="closeModal('paymentModal')">Close (Upload Proof Later)</button>
+    <div class="error-msg" id="paymentError"></div>
+    <div class="success-msg" id="paymentSuccessMsg"></div>
+  </div>
+</div>
+
+<!-- ================= PROOF SUBMITTED MODAL ================= -->
+<div class="modal-overlay" id="receiptModal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('receiptModal')">&times;</button>
+    <h3>📤 Payment Proof Submitted</h3>
+    <div id="receiptContent"></div>
+    <button class="btn btn-block" onclick="closeModal('receiptModal')">Done</button>
+  </div>
+</div>
+
+<!-- ================= OVERSTAY: EXTEND TIME MODAL (Alert 1) ================= -->
+<div class="modal-overlay" id="overstayModal">
+  <div class="modal-box" style="max-width:420px;">
+    <h3>⏰ Your Parking Time Is Up</h3>
+    <p style="font-size:13px;color:var(--text);">
+      Your booked time for slot <strong id="overstaySlotName"></strong> has ended, but you're
+      still parked. Extend your time now, or leave right away.
+    </p>
+    <p style="font-size:12px;color:var(--danger);background:#fdeeee;padding:8px;border-radius:6px;">
+      ⚠️ If you don't extend or leave within <strong id="overstayGraceMinutes"></strong> minutes,
+      your booking will be <strong>automatically extended by 1 hour</strong> and you will be
+      charged for it.
+    </p>
+    <div style="display:flex;gap:8px;margin-top:10px;">
+      <button class="btn btn-sm btn-block" onclick="extendCurrentBooking(10)">+10 min</button>
+      <button class="btn btn-sm btn-block" onclick="extendCurrentBooking(20)">+20 min</button>
+      <button class="btn btn-sm btn-block" onclick="extendCurrentBooking(30)">+30 min</button>
+    </div>
+    <p style="font-size:11px;color:var(--text-light);margin-top:10px;text-align:center;">
+      Already left, or on your way out? Go to <strong>My Bookings</strong> and tap
+      <strong>Leave Slot</strong>.
+    </p>
+    <button class="btn btn-outline btn-block" onclick="switchTab('myBookings')">Leave Slot</button>
+  </div>
+</div>
+
+<!-- ================= OVERSTAY: AUTO-EXTENDED NOTICE (Alert 2) ================= -->
+<div class="modal-overlay" id="autoExtendModal">
+  <div class="modal-box" style="max-width:420px;">
+    <h3>⏱️ Booking Auto-Extended</h3>
+    <p style="font-size:13px;color:var(--text);" id="autoExtendMsg"></p>
+    <button class="btn btn-block" onclick="closeModal('autoExtendModal')">Got it</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script src="dashboard.js"></script>
+</body>
+</html>

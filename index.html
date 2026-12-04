@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Smart Parking Slot Booking System</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div class="auth-wrapper">
+  <div class="auth-box">
+    <h1>🅿️ Smart Parking</h1>
+
+    <div class="tabs">
+      <button id="tabLoginBtn" class="active" onclick="switchTab('login')">Login</button>
+      <button id="tabSignupBtn" onclick="5('signup')">Sign Up</button>
+    </div>
+
+    <!-- ---------------- LOGIN FORM ---------------- -->
+    <form id="loginForm">
+      <label>Email</label>
+      <input type="email" id="loginEmail" placeholder="you@example.com" required />
+
+      <label>Password</label>
+      <input type="password" id="loginPassword" placeholder="••••••••" required />
+
+      <button type="submit" class="btn btn-block">Login</button>
+      <div class="error-msg" id="loginError"></div>
+    </form>
+
+    <!-- ---------------- SIGNUP FORM ---------------- -->
+    <form id="signupForm" style="display:none;">
+      <label>Full Name</label>
+      <input type="text" id="suName" placeholder="John Doe" required />
+
+      <label>Email</label>
+      <input type="email" id="suEmail" placeholder="you@example.com" required />
+
+      <label>Phone Number</label>
+      <input type="tel" id="suPhone" placeholder="9876543210" required />
+
+      <label>Password</label>
+      <input type="password" id="suPassword" placeholder="Create a password" required minlength="4" />
+
+      <label>Confirm Password</label>
+      <input type="password" id="suConfirmPassword" placeholder="Re-enter password" required minlength="4" />
+
+      <button type="submit" class="btn btn-block btn-success">Create Account</button>
+      <div class="error-msg" id="signupError"></div>
+      <div class="success-msg" id="signupSuccess"></div>
+    </form>
+
+    <div class="footer-note">
+      <a href="admin.html">Admin Login</a>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script src="index.js"></script>
+</body>
+</html>

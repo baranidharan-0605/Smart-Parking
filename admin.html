@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Admin - Smart Parking</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ================= ADMIN LOGIN (shown until authenticated) ================= -->
+<div class="auth-wrapper" id="adminLoginWrapper">
+  <div class="auth-box">
+    <h1>🔒 Admin Access</h1>
+    <div class="subtitle">Authorized personnel only</div>
+
+    <form id="adminLoginForm">
+      <label>Admin Username / Your Login Email</label>
+      <input type="text" id="adminUsername" placeholder="Admin username or your account email" required autocomplete="off" />
+
+      <label>Password</label>
+      <input type="password" id="adminPassword" placeholder="••••••••" required />
+      <p style="font-size:11px;color:var(--text-light);margin-top:6px;">
+        Granted view-only users: sign in with the same email &amp; password you use on the main site.
+      </p>
+
+      <button type="submit" class="btn btn-block">Unlock Dashboard</button>
+      <div class="error-msg" id="adminLoginError"></div>
+    </form>
+
+    <div class="footer-note"><a href="index.html">&larr; Back to user site</a></div>
+  </div>
+</div>
+
+<!-- ================= ADMIN DASHBOARD (hidden until authenticated) ================= -->
+<div id="adminDashboard" style="display:none;">
+  <nav class="navbar">
+    <div class="brand">🅿️ Smart Parking · Admin</div>
+    <div class="nav-links">
+      <span id="adminRoleLabel" style="margin-right:6px;"></span>
+      <button onclick="showAdminTab('overview')">Overview</button>
+      <button onclick="showAdminTab('slots')">Manage Slots</button>
+      <button onclick="showAdminTab('bookings')">Bookings</button>
+      <button onclick="showAdminTab('notifications')">Alerts</button>
+      <button id="settingsNavBtn" onclick="showAdminTab('settings')">Settings</button>
+      <button onclick="adminLogout()">Logout</button>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="card" id="viewOnlyBanner" style="display:none;background:#fef7e0;border-color:var(--warning);margin-bottom:16px;">
+      👁️ You have <strong>view-only</strong> access to this dashboard. You can see everything here but cannot add/remove slots, change settings, or make any changes.
+    </div>
+
+    <!-- ---------------- OVERVIEW / ANALYTICS ---------------- -->
+    <div id="admin-tab-overview">
+      <div class="section-title"><h2>Monitoring & Analytics</h2></div>
+      <div class="grid grid-4">
+        <div class="card stat-card"><div class="value" id="statTotalSlots">0</div><div class="label">Total Slots</div></div>
+        <div class="card stat-card"><div class="value" id="statAvailable">0</div><div class="label">Available Now</div></div>
+        <div class="card stat-card"><div class="value" id="statOccupied">0</div><div class="label">Occupied</div></div>
+        <div class="card stat-card"><div class="value" id="statBooked">0</div><div class="label">Reserved</div></div>
+        <div class="card stat-card"><div class="value" id="statPendingReview">0</div><div class="label">Awaiting Payment Review</div></div>
+        <div class="card stat-card"><div class="value" id="statRefundsPending">0</div><div class="label">Refunds Pending</div></div>
+        <div class="card stat-card"><div class="value" id="statUsers">0</div><div class="label">Registered Users</div></div>
+        <div class="card stat-card"><div class="value" id="statBookings">0</div><div class="label">Total Bookings</div></div>
+        <div class="card stat-card"><div class="value" id="statCancelled">0</div><div class="label">Cancelled</div></div>
+        <div class="card stat-card"><div class="value" id="statRevenue">₹0</div><div class="label">Total Revenue</div></div>
+      </div>
+    </div>
+
+    <!-- ---------------- MANAGE SLOTS ---------------- -->
+    <div id="admin-tab-slots" style="display:none;">
+      <div class="section-title"><h2>Manage Parking Slots</h2></div>
+
+      <div class="card admin-only-control" style="margin-bottom:20px;">
+        <h3>Extend Parking Capacity</h3>
+        <div class="grid grid-3">
+          <div>
+            <label>Bay Name</label>
+            <input type="text" id="newSlotName" placeholder="e.g. P4-1" />
+          </div>
+          <div>
+            <label>Floor / Zone</label>
+            <input type="text" id="newSlotFloor" placeholder="e.g. Level 3" />
+          </div>
+          <div>
+            <label>Price per hour (₹)</label>
+            <input type="number" id="newSlotPrice" placeholder="25" min="1" />
+          </div>
+        </div>
+        <button class="btn btn-success" onclick="addSlot()">+ Add Slot</button>
+        <div class="error-msg" id="addSlotError"></div>
+      </div>
+
+      <div id="adminSlotsGrid" class="grid grid-4"></div>
+    </div>
+
+    <!-- ---------------- BOOKINGS ---------------- -->
+    <div id="admin-tab-bookings" style="display:none;">
+      <div class="section-title"><h2>All Bookings</h2></div>
+      <div class="card">
+        <table>
+          <thead>
+            <tr>
+              <th>Booking ID</th><th>User</th><th>Slot</th><th>Vehicle</th>
+              <th>Date/Time</th><th>Amount</th><th>Status</th><th>Payment Proof</th><th>Refund</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="adminBookingsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ---------------- NOTIFICATIONS / ALERTS ---------------- -->
+    <div id="admin-tab-notifications" style="display:none;">
+      <div class="section-title"><h2>System Alerts & Notifications</h2></div>
+      <div class="card" id="adminNotifList"></div>
+    </div>
+
+    <!-- ---------------- SETTINGS (change password + delegate access) ---------------- -->
+    <div id="admin-tab-settings" style="display:none;">
+      <div class="section-title"><h2>Admin Settings</h2></div>
+
+      <div class="grid grid-2">
+        <div class="card">
+          <h3>Change Admin Password</h3>
+          <label>Current Password</label>
+          <input type="password" id="curAdminPassword" />
+          <label>New Password</label>
+          <input type="password" id="newAdminPassword" />
+          <label>Confirm New Password</label>
+          <input type="password" id="confirmAdminPassword" />
+          <button class="btn" onclick="changeAdminPassword()">Update Password</button>
+          <div class="error-msg" id="changePwError"></div>
+          <div class="success-msg" id="changePwSuccess"></div>
+        </div>
+
+        <div class="card">
+          <h3>Grant Dashboard View Access</h3>
+          <p style="font-size:12px;color:var(--text-light);">
+            Give a registered user permission to view this admin dashboard (read-only) by
+            entering their account login email. They will log in on this same admin page
+            using their own email + password.
+          </p>
+          <label>User's Login Email</label>
+          <input type="email" id="grantViewEmail" placeholder="user@example.com" />
+          <button class="btn btn-success" onclick="grantView()">Grant View Access</button>
+          <div class="error-msg" id="grantViewError"></div>
+
+          <h3 style="margin-top:18px;">Users With View Access</h3>
+          <div id="viewAdminsList"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ================= PAYMENT PROOF VIEWER MODAL ================= -->
+<div class="modal-overlay" id="proofModal">
+  <div class="modal-box" style="max-width:500px;">
+    <button class="modal-close" onclick="closeModal('proofModal')">&times;</button>
+    <h3>Payment Proof</h3>
+    <p style="color:var(--text-light);font-size:13px;" id="proofMeta"></p>
+    <div id="proofPreview" style="text-align:center;margin:14px 0;"></div>
+    <button class="btn btn-success btn-block" id="proofApproveBtn" onclick="approveFromModal()">✅ Mark as Paid</button>
+    <button class="btn btn-outline btn-block" onclick="closeModal('proofModal')">Close</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
